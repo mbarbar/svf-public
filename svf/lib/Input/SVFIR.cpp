@@ -7,8 +7,10 @@
 #include "SVFIR/TypedProgram.h"
 #include "SVFIR/Variant.h"
 
+#include "Graphs/ICFG.h"
 #include "Graphs/PAG.h"
 #include "Input/SVFIR.h"
+#include "Input/ICFG.h"
 
 namespace
 {
@@ -32,7 +34,9 @@ SVFIR::Result<SVFIR::TypedProgram> parseAndTypeSVFIRFile(const std::string &f)
 void buildGraphsFromSVFIR(const SVFIR::TypedProgram &)
 {
     const PAG *pag = PAG::getPAG();
-    assert(pag->getNodeNumAfterPAGBuild() == 0 && "buildPAGFromSVFIR: PAG already built);
+    assert(pag->getNodeNumAfterPAGBuild() == 0 && "buildPAGFromSVFIR: PAG already built");
+
+    pag->icfg = buildICFGFromSVFIR(tp);
 }
 
 }  // namespace SVF
