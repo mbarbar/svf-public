@@ -15,13 +15,13 @@ namespace SVF
 class TypeCache
 {
     Map<SVFIR::Type, SVFType *> types;
-    Map<SVFIR::FnSig, SVFType *> sigs;
+    Map<SVFIR::FnSig, SVFFunctionType *> sigs;
 
 public:
     TypeCache(void) { }
 
     SVFType *getSVFType(const SVFIR::Type &);
-    SVFType *getSVFFunctionType(const SVFIR::FnSig &);
+    SVFFunctionType *getSVFFunctionType(const SVFIR::FnSig &);
 };
 
 }

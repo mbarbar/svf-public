@@ -1219,7 +1219,7 @@ public:
         return exitBlock;
     }
 
-    inline void setExitBlock(SVFBasicBlock *bb)
+    inline void setExitBlock(const SVFBasicBlock *bb)
     {
         assert(!exitBlock && "have already set exit Basicblock!");
         exitBlock = bb;

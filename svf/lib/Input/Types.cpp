@@ -61,9 +61,9 @@ SVFType *TypeCache::getSVFType(const SVFIR::Type &irty)
     return svfty;
 }
 
-SVFType *TypeCache::getSVFFunctionType(const SVFIR::FnSig &sig)
+SVFFunctionType *TypeCache::getSVFFunctionType(const SVFIR::FnSig &sig)
 {
-    SVFType *svfty = nullptr;
+    SVFFunctionType *svfty = nullptr;
     const auto it = sigs.find(sig);
     if (it != sigs.cend()) { svfty = it->second; }
     else

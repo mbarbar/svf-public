@@ -47,6 +47,7 @@ class PAG : public PAGBase
     friend class PAGBuilder;
     friend class ExternalPAG;
     friend class PAGBuilderFromFile;
+    friend class Input;
     friend class BVDataPTAImpl;
     friend class GraphDBClient;
     friend class GraphDBSVFIRBuilder;
