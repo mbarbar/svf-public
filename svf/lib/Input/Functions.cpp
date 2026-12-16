@@ -6,7 +6,7 @@
 #include "SVFIR/Ast.h"
 #include "SVFIR/AstHelpers.h"
 #include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/DominatorTree.h"
+#include "SVFIR/Dominance.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Statements.h"
 #include "SVFIR/TypedProgram.h"
@@ -150,12 +150,11 @@ Set<SVFIR::Name> directlyCalledFunctions(const SVFIR::TypedProgram &tp)
 }
 
 /// Add the body, if any, from typed function fn to fobj as the SVF BasicBlockGraph to fobj.
-void generateBasicBlockGraph(FunObjVar *fobj, const SVFIR::Function &fn)
+Map<SVFIR::Index, SVFBasicBlock *> generateBasicBlockGraph(FunObjVar *fobj, const SVFIR::Function &fn)
 {
+    Map<SVFIR::Index, SVFBasicBlock *> svfbbs;
     if (!fn.isOpaque())
     {
-        Map<SVFIR::Index, SVFBasicBlock *> svfbbs;
-
         const SVFIR::ControlFlowGraph &cfg = SVFIR::ControlFlowGraph(fn.body.value());
 
         // Initialise blocks.
@@ -197,18 +196,76 @@ void generateBasicBlockGraph(FunObjVar *fobj, const SVFIR::Function &fn)
             fobj->setExitBlock(fobj->back());
         }
     }
+
+    return svfbbs;
 }
 
 /// Add dominator info, if any, from typed function fn to fobj as the SVF BasicBlockGraph to fobj.
-void generateDomInfo(FunObjVar *fobj, const SVFIR::Function &fn)
+void generateDomInfo(
+    FunObjVar *fobj, const SVFIR::Function &fn, const Map<SVFIR::Index, SVFBasicBlock *> &svfbbs
+)
 {
     if (!fn.isOpaque())
     {
         const SVFIR::ControlFlowGraph &cfg = SVFIR::ControlFlowGraph(fn.body.value());
-        const SVFIR::DominatorTree &dt = SVFIR::DominatorTree(cfg, SVFIR::DominatorTree::Kind::DOM);
-        const SVFIR::DominatorTree &pdt = SVFIR::DominatorTree(cfg, SVFIR::DominatorTree::Kind::POSTDOM);
+        const SVFIR::Dominance &dom = SVFIR::Dominance(cfg, SVFIR::Dominance::Kind::DOM);
+        const SVFIR::Dominance &pdom = SVFIR::Dominance(cfg, SVFIR::Dominance::Kind::POSTDOM);
 
         SVFLoopAndDomInfo *ldi = fobj->getLoopAndDomInfo();
+
+        // Set frontiers. From Index -> Frontier<Index> to SVFBB -> Frontier<SVFBB>.
+        for (SVFIR::Index bbi = 0; bbi < fn.body.value().size(); ++bbi)
+        {
+            Set<const SVFBasicBlock *> &frontier = ldi->getDomFrontierMap()[svfbbs.at(bbi)];
+            for (const SVFIR::Index fi : dom.frontiers[bbi]) { frontier.insert(svfbbs.at(fi)); }
+        }
+
+        // Set reachable blocks.
+        // Everything in the dominator tree is reachable.
+        std::vector<const SVFBasicBlock *> reachableBlocks;
+        std::function<void(const SVFIR::Dominance::Node &)> addReachables =
+        [&reachableBlocks, &svfbbs, &addReachables](const SVFIR::Dominance::Node &n)
+        {
+            reachableBlocks.push_back(svfbbs.at(n.id));
+            for (const SVFIR::Dominance::Node &c : n.children) { addReachables(c); }
+        };
+        addReachables(dom.tree);
+        ldi->setReachableBBs(reachableBlocks);
+
+        // Set dominator tree nodes.
+        // Unreachable blocks are intentionally excluded. TODO: correct?
+        std::function<void(const SVFIR::Dominance::Node &)> addDom =
+        [&ldi, &svfbbs, &addDom](const SVFIR::Dominance::Node &n)
+        {
+            SVFLoopAndDomInfo::BBSet& children = ldi->getDomTreeMap()[svfbbs.at(n.id)];
+            for (const SVFIR::Dominance::Node &c : n.children)
+            {
+                children.insert(svfbbs.at(c.id));
+                addDom(c);
+            }
+        };
+        addDom(dom.tree);
+
+        // Set post-dominator tree nodes, levels, and idoms.
+        std::function<void(const SVFIR::Dominance::Node &, const u32_t)> addPostDom =
+        [&ldi, &svfbbs, &pdom, &addPostDom](const SVFIR::Dominance::Node &n, const u32_t level)
+        {
+            SVFBasicBlock *svfbbn = svfbbs.at(n.id);
+            ldi->getBBPDomLevel()[svfbbn] = level;
+
+            const std::optional<SVFIR::Index> idom = pdom.idom(n.id);
+            ldi->getBB2PIdom()[svfbbn] = idom.has_value() ? svfbbs.at(idom.value()) : NULL;
+
+            SVFLoopAndDomInfo::BBSet& children = ldi->getPostDomTreeMap()[svfbbs.at(n.id)];
+            for (const SVFIR::Dominance::Node &c : n.children)
+            {
+                children.insert(svfbbs.at(c.id));
+                addPostDom(c, level + 1);
+            }
+        };
+        addPostDom(dom.tree, 0);
+
+        // TODO: LOOPS
     }
 }
 
@@ -256,8 +313,8 @@ void Input::generateFunObjVarsInPAG(
         );
         // TODO: comment about realdeffun always being null, remove it later.
 
-        generateBasicBlockGraph(fobj, fn);
-        generateDomInfo(fobj, fn);
+        const Map<SVFIR::Index, SVFBasicBlock *> &svfbbs = generateBasicBlockGraph(fobj, fn);
+        generateDomInfo(fobj, fn, svfbbs);
     }
 }
 
