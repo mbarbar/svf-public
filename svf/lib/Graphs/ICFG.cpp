@@ -232,10 +232,11 @@ void ICFG::addICFGNode(ICFGNode* node)
     addGNode(node->getId(),node);
 }
 
-void ICFG::addGlobalICFGNode(GlobalICFGNode* globalICFGNode)
+GlobalICFGNode *ICFG::addGlobalICFGNode(GlobalICFGNode* globalICFGNode)
 {
     this->globalBlockNode = globalICFGNode;
     addICFGNode(globalICFGNode);
+    return globalICFGNode;
 }
 
 

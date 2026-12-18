@@ -27,13 +27,6 @@ namespace
 
 using namespace SVF;
 
-/// Whether this function is main.
-/// TODO: this is not generic enough.
-bool isProgramEntryFunction(const SVFIR::Function &fn)
-{
-    return fn.id.name == (SVF::Options::SVFMain() ? "svf.main" : "main");
-}
-
 /// Whether fn from a TypedProgram has a reachable return.
 bool mayReturn(const SVFIR::Function &fn)
 {
@@ -274,13 +267,16 @@ void generateDomInfo(
 namespace SVF
 {
 
-void Input::generateFunObjVarsInPAG(
+Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
     PAG *pag,
     const SVFIR::TypedProgram &tp,
     TypeCache &tc,
     const IdTable &idt
 )
 {
+
+    Map<SVFIR::Name, FunObjVar *> fobjs;
+
     assert(idt.functionIds.size() == tp.program.functions.size());
 
     Set<SVFIR::Name> atfns = addressTakenFunctions(tp);
@@ -313,9 +309,21 @@ void Input::generateFunObjVarsInPAG(
         );
         // TODO: comment about realdeffun always being null, remove it later.
 
+        fobjs.insert({fn.id.name, fobj});
+
         const Map<SVFIR::Index, SVFBasicBlock *> &svfbbs = generateBasicBlockGraph(fobj, fn);
         generateDomInfo(fobj, fn, svfbbs);
     }
+
+    return fobjs;
+}
+
+/// Whether this function is main.
+/// TODO: this is not generic enough.
+bool Input::isProgramEntryFunction(const SVFIR::Function &fn)
+{
+    return fn.id.name == (SVF::Options::SVFMain() ? "svf.main" : "main");
 }
 
 }  // namespace SVF
+

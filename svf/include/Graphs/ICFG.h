@@ -49,6 +49,7 @@ class ICFG : public GenericICFGTy
 {
     friend class ICFGBuilder;
     friend class ICFGSimplification;
+    friend class Input;
     friend class GraphDBClient;
 
 public:
@@ -209,7 +210,7 @@ protected:
         return FunToFunEntryNodeMap[funEntryICFGNode->getFun()] = funEntryICFGNode;
     }
 
-    virtual void addGlobalICFGNode(GlobalICFGNode* globalICFGNode);
+    GlobalICFGNode *addGlobalICFGNode(GlobalICFGNode* globalICFGNode);
 
     virtual inline FunExitICFGNode* addFunExitICFGNode(const FunObjVar* svfFunc)
     {

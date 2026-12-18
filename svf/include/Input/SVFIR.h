@@ -18,14 +18,21 @@ SVFIR::Result<SVFIR::TypedProgram> parseAndTypeSVFIRFile(const std::string &);
 struct Input {
     static void buildGraphsFromSVFIR(const SVFIR::TypedProgram &);
 
-    static ICFG *buildICFGFromSVFIR(const SVFIR::TypedProgram &);
+    static ICFG *buildICFGFromSVFIR(
+        const SVFIR::TypedProgram &,
+        TypeCache &,
+        const Map<SVFIR::Name, FunObjVar *> &fobjs
+    );
 
-    static void generateFunObjVarsInPAG(
+    static Map<SVFIR::Name, FunObjVar *> generateFunObjVarsInPAG(
         PAG *,
         const SVFIR::TypedProgram &,
         TypeCache &,
         const IdTable &
     );
+
+    // TODO: move this elsewhere.
+    static bool isProgramEntryFunction(const SVFIR::Function &fn);
 };
 
 }  // namespace SVF
