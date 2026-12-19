@@ -30,12 +30,16 @@ SVFIR::Result<SVFIR::TypedProgram> parseAndTypeSVFIRFile(const std::string &f)
     return tp;
 }
 
-void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &)
+void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &tp)
 {
-    const PAG *pag = PAG::getPAG();
+    PAG *pag = PAG::getPAG();
     assert(pag->getNodeNumAfterPAGBuild() == 0 && "buildPAGFromSVFIR: PAG already built");
 
-    // pag->icfg = buildICFGFromSVFIR(tp);
+    TypeCache tc;
+    const IdTable &idt = assignIds(tp);
+
+    const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc, idt);
+    pag->icfg = buildICFGFromSVFIR(tp, tc, fobjs);
 }
 
 }  // namespace SVF
