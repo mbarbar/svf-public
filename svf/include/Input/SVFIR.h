@@ -24,12 +24,18 @@ struct Input {
         const Map<SVFIR::Name, FunObjVar *> &fobjs
     );
 
+    static void addUniqueNodesToPAG(PAG *, TypeCache &);
+
     static Map<SVFIR::Name, FunObjVar *> generateFunObjVarsInPAG(
         PAG *,
         const SVFIR::TypedProgram &,
         TypeCache &,
         const IdTable &
     );
+
+    static void addNonFunctionObjsToPAGs(const SVFIR::TypedProgram &, PAG *, TypeCache &);
+
+    static void addLocalVariablesToPAG(const SVFIR::TypedProgram &, PAG *, TypeCache &);
 
     // TODO: move this elsewhere.
     static bool isProgramEntryFunction(const SVFIR::Function &fn);

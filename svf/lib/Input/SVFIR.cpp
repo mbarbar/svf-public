@@ -40,6 +40,8 @@ void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &tp)
 
     const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc, idt);
     pag->icfg = buildICFGFromSVFIR(tp, tc, fobjs);
+
+    addUniqueNodesToPAG(pag, tc);
 }
 
 }  // namespace SVF
