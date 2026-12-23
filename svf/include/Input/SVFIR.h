@@ -44,6 +44,15 @@ struct Input {
         const std::vector<std::vector<std::vector<ICFGNode *>>> &
     );
 
+    // Helper to ^.
+    static void addObjAndValNodes(
+        PAG *,
+        const SVFIR::Statement &,
+        const ICFGNode *,
+        const SVFIR::SymbolTable::TypeMap &,
+        TypeCache &
+    );
+
     // TODO: move this elsewhere.
     static bool isProgramEntryFunction(const SVFIR::Function &fn);
 };

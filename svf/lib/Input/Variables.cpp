@@ -2,8 +2,15 @@
 #include "SVFIR/Index.h"
 #include "SVFIR/Span.h"
 #include "SVFIR/Statements.h"
+#include "SVFIR/TypedProgram.h"
 
 #include "Input/SVFIR.h"
+#include "Input/Types.h"
+
+namespace
+{
+
+}  // Anonymous namespace
 
 namespace SVF
 {
@@ -49,13 +56,7 @@ void Input::addLocalVariablesToPAG(
             // Formal params are defined at FunEntryICFGNode (where CallPE copies actual args).
             // Opaque functions have no entry node, so nullptr.
             const ICFGNode *entryNode = fn.isOpaque() ? nullptr : fobj->getEntryBlock()->front();
-            pag->addArgValNode(
-                1357,
-                pi,
-                entryNode,
-                fobj,
-                tc.getSVFType(param.type)
-            );
+            pag->addArgValNode(1357, pi, entryNode, fobj, tc.getSVFType(param.type));
             // TODO: setName?
         }
 
@@ -67,70 +68,80 @@ void Input::addLocalVariablesToPAG(
                 for (SVFIR::Index si = 0; si < bb.stmts.size(); ++si)
                 {
                     const SVFIR::Statement &stmt = bb.stmts[si];
-
                     ICFGNode *icfgNode = icfgNodes[fi][bbi][si];
-                    ObjTypeInfo *oti = nullptr;  // TODO!!!
-                    //NodeID id = 1357;  // TODO!!!
-
-                    if (SVFIR::is<SVFIR::AllocStmt>(stmt))
-                    {
-                        const SVFIR::AllocStmt &alloc = SVFIR::get<SVFIR::AllocStmt>(stmt);
-                        if (alloc.kind == SVFIR::AllocStmt::Kind::STACK)
-                        {
-                            pag->addStackObjNode(1357, oti, icfgNode);
-                        }
-                        else
-                        {
-                            assert(alloc.kind == SVFIR::AllocStmt::Kind::HEAP);
-                            pag->addHeapObjNode(1357, oti, icfgNode);
-                        }
-                    }
-
-                    std::optional<SVFIR::Id> defVar = SVFIR::introducedVar(stmt);
-                    const SVFIR::Type &ty = defVar.has_value()
-                        ? tp.symbols.fnTables.at(fn.id.name).at(defVar.value().name)
-                        : SVFIR::VoidType(SVFIR::FAB_SPAN);
-                    pag->addValNode(1357, tc.getSVFType(ty), icfgNode);
-
-                    for (const SVFIR::Val &val : SVFIR::operands(stmt))
-                    {
-                        // We don't need to do Ids because they have been handled at definition.
-                        if (SVFIR::is<SVFIR::TypedConstant>(val))
-                        {
-                            const SVFIR::TypedConstant &tconst = SVFIR::get<SVFIR::TypedConstant>(val);
-                            if (SVFIR::is<SVFIR::IntType>(tconst.type))
-                            {
-                                std::pair<s64_t, u64_t> ival = {0, 0};  // TODO!!!
-                                pag->addConstantIntObjNode(1357, oti, ival, icfgNode);
-                                pag->addConstantIntValNode(1357, ival, icfgNode, tc.getSVFType(tconst.type));
-                            }
-                            else if (SVFIR::is<SVFIR::FloatType>(tconst.type))
-                            {
-                                double fpval = 0.0;  // TODO!!!
-                                pag->addConstantFPObjNode(1357, oti, fpval, icfgNode);
-                                pag->addConstantFPValNode(1357, fpval, icfgNode, tc.getSVFType(tconst.type));
-                            }
-                            else if (SVFIR::is<SVFIR::PtrType>(tconst.type))
-                            {
-                                assert(SVFIR::is<SVFIR::NullConstant>(tconst.constant));
-                                pag->addConstantNullPtrObjNode(1357, oti, icfgNode);
-                                // TODO: in OG, is this impossible?
-                                pag->addConstantNullPtrValNode(1357, icfgNode, tc.getSVFType(tconst.type));
-                            }
-                            else if (SVFIR::is<SVFIR::AggType>(tconst.type))
-                            {
-                                pag->addConstantDataObjNode(1357, oti, icfgNode);
-                                pag->addConstantDataValNode(1357, icfgNode, tc.getSVFType(tconst.type));
-
-                            }
-                            else
-                            {
-                                assert(SVFIR::is<SVFIR::VoidType>(tconst.type));
-                                assert(false);
-                            }
-                        }
-                    }
+                    addObjAndValNodes(pag, stmt, icfgNode, tp.symbols.fnTables.at(fn.id.name), tc);
                 }
+            }
+        }
+    }
+}
+
+void Input::addObjAndValNodes(
+    PAG *pag,
+    const SVFIR::Statement &stmt,
+    const ICFGNode *icfgNode,
+    const SVFIR::SymbolTable::TypeMap &varTypes,
+    TypeCache &tc
+)
+{
+    ObjTypeInfo *oti = nullptr;  // TODO!!!
+    //NodeID id = 1357;  // TODO!!!
+
+    if (SVFIR::is<SVFIR::AllocStmt>(stmt))
+    {
+        const SVFIR::AllocStmt &alloc = SVFIR::get<SVFIR::AllocStmt>(stmt);
+        if (alloc.kind == SVFIR::AllocStmt::Kind::STACK)
+        {
+            pag->addStackObjNode(1357, oti, icfgNode);
+        }
+        else
+        {
+            assert(alloc.kind == SVFIR::AllocStmt::Kind::HEAP);
+            pag->addHeapObjNode(1357, oti, icfgNode);
+        }
+    }
+
+    std::optional<SVFIR::Id> defVar = SVFIR::introducedVar(stmt);
+    const SVFIR::Type &ty = defVar.has_value()
+        ? varTypes.at(defVar.value().name)
+        : SVFIR::VoidType(SVFIR::FAB_SPAN);
+    pag->addValNode(1357, tc.getSVFType(ty), icfgNode);
+
+    for (const SVFIR::Val &val : SVFIR::operands(stmt))
+    {
+        // We don't need to do Ids because they have been handled at definition.
+        if (SVFIR::is<SVFIR::TypedConstant>(val))
+        {
+            const SVFIR::TypedConstant &tconst = SVFIR::get<SVFIR::TypedConstant>(val);
+            if (SVFIR::is<SVFIR::IntType>(tconst.type))
+            {
+                std::pair<s64_t, u64_t> ival = {0, 0};  // TODO!!!
+                pag->addConstantIntObjNode(1357, oti, ival, icfgNode);
+                pag->addConstantIntValNode(1357, ival, icfgNode, tc.getSVFType(tconst.type));
+            }
+            else if (SVFIR::is<SVFIR::FloatType>(tconst.type))
+            {
+                double fpval = 0.0;  // TODO!!!
+                pag->addConstantFPObjNode(1357, oti, fpval, icfgNode);
+                pag->addConstantFPValNode(1357, fpval, icfgNode, tc.getSVFType(tconst.type));
+            }
+            else if (SVFIR::is<SVFIR::PtrType>(tconst.type))
+            {
+                assert(SVFIR::is<SVFIR::NullConstant>(tconst.constant));
+                pag->addConstantNullPtrObjNode(1357, oti, icfgNode);
+                // TODO: in OG, is this impossible?
+                pag->addConstantNullPtrValNode(1357, icfgNode, tc.getSVFType(tconst.type));
+            }
+            else if (SVFIR::is<SVFIR::AggType>(tconst.type))
+            {
+                pag->addConstantDataObjNode(1357, oti, icfgNode);
+                pag->addConstantDataValNode(1357, icfgNode, tc.getSVFType(tconst.type));
+
+            }
+            else
+            {
+                assert(SVFIR::is<SVFIR::VoidType>(tconst.type));
+                assert(false);
             }
         }
     }
