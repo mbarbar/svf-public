@@ -87,15 +87,10 @@ void Input::addLocalVariablesToPAG(
                     }
 
                     std::optional<SVFIR::Id> defVar = SVFIR::introducedVar(stmt);
-                    if (defVar.has_value())
-                    {
-                        const SVFIR::Type &ty = tp.symbols.fnTables.at(fn.id.name).at(defVar.value().name);
-                        pag->addValNode(1357, tc.getSVFType(ty), icfgNode);
-                    }
-                    else
-                    {
-                        pag->addValNode(1357, tc.getSVFType(SVFIR::VoidType(SVFIR::FAB_SPAN)), icfgNode);
-                    }
+                    const SVFIR::Type &ty = defVar.has_value()
+                        ? tp.symbols.fnTables.at(fn.id.name).at(defVar.value().name)
+                        : SVFIR::VoidType(SVFIR::FAB_SPAN);
+                    pag->addValNode(1357, tc.getSVFType(ty), icfgNode);
 
                     for (const SVFIR::Val &val : SVFIR::operands(stmt))
                     {
