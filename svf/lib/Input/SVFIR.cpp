@@ -39,9 +39,12 @@ void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &tp)
     const IdTable &idt = assignIds(tp);
 
     const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc, idt);
-    pag->icfg = buildICFGFromSVFIR(tp, tc, fobjs);
+
+    pag->icfg = new ICFG;
+    const std::vector<std::vector<std::vector<ICFGNode *>>> &icfgNodes = buildICFGFromSVFIR(pag->icfg, tp, tc, fobjs);
 
     addUniqueNodesToPAG(pag, tc);
+    addLocalVariablesToPAG(tp, pag, tc, fobjs, icfgNodes);
 }
 
 }  // namespace SVF

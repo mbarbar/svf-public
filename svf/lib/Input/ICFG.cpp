@@ -37,14 +37,13 @@ SVFBasicBlock *getSVFBasicBlock(const FunObjVar *fobj, const SVFIR::Name &name)
 namespace SVF
 {
 
-ICFG *Input::buildICFGFromSVFIR(
+std::vector<std::vector<std::vector<ICFGNode *>>> Input::buildICFGFromSVFIR(
+    ICFG *icfg,
     const SVFIR::TypedProgram &tp,
     TypeCache &tc,
     const Map<SVFIR::Name, FunObjVar *> &fobjs
 )
 {
-    ICFG *icfg = new ICFG();
-
     // Associated call-return ICFG nodes.
     Map<CallICFGNode *, RetICFGNode *> rets;
 
@@ -117,6 +116,9 @@ ICFG *Input::buildICFGFromSVFIR(
         }
     }
 
+    // Function index -> (Basic block index -> (statement index (in BB) -> ICFG node)).
+    std::vector<std::vector<std::vector<ICFGNode *>>> icfgNodes;
+
     // Create nodes for statements.
     for (const SVFIR::Function &fn : tp.program.functions)
     {
@@ -138,15 +140,14 @@ ICFG *Input::buildICFGFromSVFIR(
             }
 
             // Create a node for every instruction.
-            // Basic block index -> (statement index (in BB) -> ICFG node).
-            std::vector<std::vector<ICFGNode *>> icfgNodes;
+            std::vector<std::vector<ICFGNode *>> &fnIcfgNodes = icfgNodes.emplace_back();
             for (const SVFIR::BasicBlock &bb : fn.body.value())
             {
-                icfgNodes.push_back({});
+                fnIcfgNodes.emplace_back();
                 SVFBasicBlock *svfbb = getSVFBasicBlock(fobj, bb.id.name);
                 for (const SVFIR::Statement &stmt : bb.stmts)
                 {
-                    icfgNodes.back().push_back(addBlockICFGNode(svfbb, stmt));
+                    fnIcfgNodes.back().push_back(addBlockICFGNode(svfbb, stmt));
                 }
             }
 
@@ -157,7 +158,7 @@ ICFG *Input::buildICFGFromSVFIR(
                 for (SVFIR::Index si = 0; si < bb.stmts.size(); ++si)
                 {
                     const SVFIR::Statement &stmt = bb.stmts[si];
-                    ICFGNode *stmtNode = icfgNodes[bbi][si];
+                    ICFGNode *stmtNode = fnIcfgNodes[bbi][si];
                     if (SVFIR::isTerminatingStmt(stmt))
                     {
                         if (SVFIR::is<SVFIR::RetStmt>(stmt))
@@ -167,15 +168,15 @@ ICFG *Input::buildICFGFromSVFIR(
                         else if (SVFIR::is<SVFIR::BrStmt>(stmt))
                         {
                             const SVFIR::Name &target = SVFIR::get<SVFIR::BrStmt>(stmt).target.name;
-                            ICFGNode *nextStmtNode = icfgNodes[blockIndices.at(target)][0];
+                            ICFGNode *nextStmtNode = fnIcfgNodes[blockIndices.at(target)][0];
                             icfg->addIntraEdge(stmtNode, nextStmtNode);
                         }
                         else
                         {
                             assert(SVFIR::is<SVFIR::BrifStmt>(stmt));
                             const SVFIR::BrifStmt &brif = SVFIR::get<SVFIR::BrifStmt>(stmt);
-                            ICFGNode *ifStmtNode = icfgNodes[blockIndices.at(brif.ifTarget.name)][0];
-                            ICFGNode *elseStmtNode = icfgNodes[blockIndices.at(brif.elseTarget.name)][0];
+                            ICFGNode *ifStmtNode = fnIcfgNodes[blockIndices.at(brif.ifTarget.name)][0];
+                            ICFGNode *elseStmtNode = fnIcfgNodes[blockIndices.at(brif.elseTarget.name)][0];
                             // TODO: is the 1/0 right?
                             icfg->addConditionalIntraEdge(stmtNode, ifStmtNode, 1);
                             icfg->addConditionalIntraEdge(stmtNode, elseStmtNode, 0);
@@ -185,7 +186,7 @@ ICFG *Input::buildICFGFromSVFIR(
                     else
                     {
                         // Not terminating so si <= size() - 2.
-                        ICFGNode *nextStmtNode = icfgNodes[bbi][si + 1];
+                        ICFGNode *nextStmtNode = fnIcfgNodes[bbi][si + 1];
                         if (SVFIR::is<SVFIR::CallStmt>(stmt))
                         {
                             CallICFGNode *call = SVFUtil::dyn_cast<CallICFGNode>(stmtNode);
@@ -199,7 +200,7 @@ ICFG *Input::buildICFGFromSVFIR(
         }
     }
 
-    return icfg;
+    return icfgNodes;
 }
 
 }  // namespace SVF

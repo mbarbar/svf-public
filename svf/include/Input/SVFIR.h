@@ -18,7 +18,8 @@ SVFIR::Result<SVFIR::TypedProgram> parseAndTypeSVFIRFile(const std::string &);
 struct Input {
     static void buildGraphsFromSVFIR(const SVFIR::TypedProgram &);
 
-    static ICFG *buildICFGFromSVFIR(
+    static std::vector<std::vector<std::vector<ICFGNode *>>> buildICFGFromSVFIR(
+        ICFG *,
         const SVFIR::TypedProgram &,
         TypeCache &,
         const Map<SVFIR::Name, FunObjVar *> &fobjs
@@ -35,7 +36,13 @@ struct Input {
 
     static void addNonFunctionObjsToPAGs(const SVFIR::TypedProgram &, PAG *, TypeCache &);
 
-    static void addLocalVariablesToPAG(const SVFIR::TypedProgram &, PAG *, TypeCache &);
+    static void addLocalVariablesToPAG(
+        const SVFIR::TypedProgram &,
+        PAG *,
+        TypeCache &,
+        const Map<SVFIR::Name, FunObjVar *> &,
+        const std::vector<std::vector<std::vector<ICFGNode *>>> &
+    );
 
     // TODO: move this elsewhere.
     static bool isProgramEntryFunction(const SVFIR::Function &fn);
