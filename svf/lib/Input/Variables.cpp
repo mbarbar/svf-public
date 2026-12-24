@@ -53,8 +53,15 @@ void Input::addLocalVariablesToPAG(
         const ICFGNode *exitNode = fn.isOpaque() ? nullptr : fobj->getExitBB()->back();
 
         pag->addFunValNode(1357, nullptr, fobj, tc.getSVFFunctionType(SVFIR::FnSig(fn)));
+
         pag->addRetNode(1357, fobj, tc.getSVFType(fn.type), exitNode);
         pag->returnFunObjSymMap[fobj] = 1357;
+
+        if (fn.vararg)
+        {
+            pag->addVarargNode(1357, fobj, tc.getSVFType(fn.type), entryNode);
+            pag->varargFunObjSymMap[fobj] = 1357;
+        }
 
         for (SVFIR::Index pi = 0; pi < fn.params.size(); ++pi)
         {
