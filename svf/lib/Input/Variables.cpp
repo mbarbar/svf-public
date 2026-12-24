@@ -54,12 +54,12 @@ void Input::addLocalVariablesToPAG(
 
         pag->addFunValNode(1357, nullptr, fobj, tc.getSVFFunctionType(SVFIR::FnSig(fn)));
 
-        pag->addRetNode(1357, fobj, tc.getSVFType(fn.type), exitNode);
+        pag->addRetNode(1357, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), exitNode);
         pag->returnFunObjSymMap[fobj] = 1357;
 
         if (fn.vararg)
         {
-            pag->addVarargNode(1357, fobj, tc.getSVFType(fn.type), entryNode);
+            pag->addVarargNode(1357, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), entryNode);
             pag->varargFunObjSymMap[fobj] = 1357;
         }
 
