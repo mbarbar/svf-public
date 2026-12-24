@@ -58,6 +58,7 @@ void Input::addLocalVariablesToPAG(
             const ICFGNode *entryNode = fn.isOpaque() ? nullptr : fobj->getEntryBlock()->front();
             pag->addArgValNode(1357, pi, entryNode, fobj, tc.getSVFType(param.type));
             // TODO: setName?
+            fobj->addArgument(SVFUtil::cast<ArgValVar>(pag->getGNode(1357)));
         }
 
         if (!fn.isOpaque())
