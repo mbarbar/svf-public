@@ -12,7 +12,6 @@
 #include "SVFIR/TypedProgram.h"
 #include "SVFIR/Variant.h"
 
-#include "Input/Identifiers.h"
 #include "Input/SVFIR.h"
 #include "Input/Types.h"
 #include "SVFValues/SVFVariables.h"
@@ -270,14 +269,11 @@ namespace SVF
 Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
     PAG *pag,
     const SVFIR::TypedProgram &tp,
-    TypeCache &tc,
-    const IdTable &idt
+    TypeCache &tc
 )
 {
-
+    NodeIDAllocator *nia = NodeIDAllocator::get();
     Map<SVFIR::Name, FunObjVar *> fobjs;
-
-    assert(idt.functionIds.size() == tp.program.functions.size());
 
     Set<SVFIR::Name> atfns = addressTakenFunctions(tp);
     Set<SVFIR::Name> dcfns = directlyCalledFunctions(tp);
@@ -287,12 +283,12 @@ Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
         const SVFIR::Function &fn = tp.program.functions[i];
         const SVFIR::FnSig &sig = SVFIR::FnSig(fn);
         const SVFFunctionType *svfFnTy = tc.getSVFFunctionType(sig);
-        const IdTable::IdPair &idp = idt.functionIds[i];
+        const NodeID fobjId = nia->allocateObjectId();
 
         ObjTypeInfo *foti = new ObjTypeInfo(
             svfFnTy, Options::MaxFieldLimit(), ObjTypeInfo::FUNCTION_OBJ);
-        pag->addFunObjNode(idp.obj, foti, nullptr);
-        FunObjVar *fobj = SVFUtil::cast<FunObjVar>(pag->getGNode(idp.obj));
+        pag->addFunObjNode(fobjId, foti, nullptr);
+        FunObjVar *fobj = SVFUtil::cast<FunObjVar>(pag->getGNode(fobjId));
         fobj->initFunObjVar(
             fn.isOpaque(),
             fn.isOpaque(), // ??

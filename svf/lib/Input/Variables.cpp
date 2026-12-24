@@ -44,6 +44,8 @@ void Input::addLocalVariablesToPAG(
     const std::vector<std::vector<std::vector<ICFGNode *>>> &icfgNodes
 )
 {
+    NodeIDAllocator *nia = NodeIDAllocator::get();
+
     for (SVFIR::Index fi = 0; fi < tp.program.functions.size(); ++fi)
     {
         const SVFIR::Function &fn = tp.program.functions[fi];
@@ -52,24 +54,27 @@ void Input::addLocalVariablesToPAG(
         const ICFGNode *entryNode = fn.isOpaque() ? nullptr : fobj->getEntryBlock()->front();
         const ICFGNode *exitNode = fn.isOpaque() ? nullptr : fobj->getExitBB()->back();
 
-        pag->addFunValNode(1357, nullptr, fobj, tc.getSVFFunctionType(SVFIR::FnSig(fn)));
+        pag->addFunValNode(nia->allocateValueId(), nullptr, fobj, tc.getSVFFunctionType(SVFIR::FnSig(fn)));
 
-        pag->addRetNode(1357, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), exitNode);
-        pag->returnFunObjSymMap[fobj] = 1357;
+        const NodeID retId = nia->allocateValueId();
+        pag->addRetNode(retId, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), exitNode);
+        pag->returnFunObjSymMap[fobj] = retId;
 
         if (fn.vararg)
         {
-            pag->addVarargNode(1357, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), entryNode);
-            pag->varargFunObjSymMap[fobj] = 1357;
+            const NodeID vaId = nia->allocateValueId();
+            pag->addVarargNode(vaId, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), entryNode);
+            pag->varargFunObjSymMap[fobj] = vaId;
         }
 
         for (SVFIR::Index pi = 0; pi < fn.params.size(); ++pi)
         {
             const SVFIR::Param &param = fn.params[pi];
+            const NodeID argId = nia->allocateValueId();
             // Formal params are defined at FunEntryICFGNode (where CallPE copies actual args).
-            pag->addArgValNode(1357, pi, entryNode, fobj, tc.getSVFType(param.type));
+            pag->addArgValNode(argId, pi, entryNode, fobj, tc.getSVFType(param.type));
             // TODO: setName?
-            fobj->addArgument(SVFUtil::cast<ArgValVar>(pag->getGNode(1357)));
+            fobj->addArgument(SVFUtil::cast<ArgValVar>(pag->getGNode(argId)));
         }
 
         if (!fn.isOpaque())
@@ -96,20 +101,20 @@ void Input::addObjAndValNodes(
     TypeCache &tc
 )
 {
+    NodeIDAllocator *nia = NodeIDAllocator::get();
     ObjTypeInfo *oti = nullptr;  // TODO!!!
-    //NodeID id = 1357;  // TODO!!!
 
     if (SVFIR::is<SVFIR::AllocStmt>(stmt))
     {
         const SVFIR::AllocStmt &alloc = SVFIR::get<SVFIR::AllocStmt>(stmt);
         if (alloc.kind == SVFIR::AllocStmt::Kind::STACK)
         {
-            pag->addStackObjNode(1357, oti, icfgNode);
+            pag->addStackObjNode(nia->allocateObjectId(), oti, icfgNode);
         }
         else
         {
             assert(alloc.kind == SVFIR::AllocStmt::Kind::HEAP);
-            pag->addHeapObjNode(1357, oti, icfgNode);
+            pag->addHeapObjNode(nia->allocateObjectId(), oti, icfgNode);
         }
     }
 
@@ -117,7 +122,7 @@ void Input::addObjAndValNodes(
     const SVFIR::Type &ty = defVar.has_value()
         ? varTypes.at(defVar.value().name)
         : SVFIR::VoidType(SVFIR::FAB_SPAN);
-    pag->addValNode(1357, tc.getSVFType(ty), icfgNode);
+    pag->addValNode(nia->allocateValueId(), tc.getSVFType(ty), icfgNode);
 
     for (const SVFIR::Val &val : SVFIR::operands(stmt))
     {
@@ -128,26 +133,26 @@ void Input::addObjAndValNodes(
             if (SVFIR::is<SVFIR::IntType>(tconst.type))
             {
                 std::pair<s64_t, u64_t> ival = {0, 0};  // TODO!!!
-                pag->addConstantIntObjNode(1357, oti, ival, icfgNode);
-                pag->addConstantIntValNode(1357, ival, icfgNode, tc.getSVFType(tconst.type));
+                pag->addConstantIntObjNode(nia->allocateObjectId(), oti, ival, icfgNode);
+                pag->addConstantIntValNode(nia->allocateValueId(), ival, icfgNode, tc.getSVFType(tconst.type));
             }
             else if (SVFIR::is<SVFIR::FloatType>(tconst.type))
             {
                 double fpval = 0.0;  // TODO!!!
-                pag->addConstantFPObjNode(1357, oti, fpval, icfgNode);
-                pag->addConstantFPValNode(1357, fpval, icfgNode, tc.getSVFType(tconst.type));
+                pag->addConstantFPObjNode(nia->allocateObjectId(), oti, fpval, icfgNode);
+                pag->addConstantFPValNode(nia->allocateValueId(), fpval, icfgNode, tc.getSVFType(tconst.type));
             }
             else if (SVFIR::is<SVFIR::PtrType>(tconst.type))
             {
                 assert(SVFIR::is<SVFIR::NullConstant>(tconst.constant));
-                pag->addConstantNullPtrObjNode(1357, oti, icfgNode);
+                pag->addConstantNullPtrObjNode(nia->allocateObjectId(), oti, icfgNode);
                 // TODO: in OG, is this impossible?
-                pag->addConstantNullPtrValNode(1357, icfgNode, tc.getSVFType(tconst.type));
+                pag->addConstantNullPtrValNode(nia->allocateValueId(), icfgNode, tc.getSVFType(tconst.type));
             }
             else if (SVFIR::is<SVFIR::AggType>(tconst.type))
             {
-                pag->addConstantDataObjNode(1357, oti, icfgNode);
-                pag->addConstantDataValNode(1357, icfgNode, tc.getSVFType(tconst.type));
+                pag->addConstantDataObjNode(nia->allocateObjectId(), oti, icfgNode);
+                pag->addConstantDataValNode(nia->allocateValueId(), icfgNode, tc.getSVFType(tconst.type));
 
             }
             else

@@ -6,7 +6,6 @@
 
 #include "Graphs/ICFG.h"
 #include "Graphs/PAG.h"
-#include "Input/Identifiers.h"
 #include "Input/Types.h"
 
 namespace SVF
@@ -30,8 +29,7 @@ struct Input {
     static Map<SVFIR::Name, FunObjVar *> generateFunObjVarsInPAG(
         PAG *,
         const SVFIR::TypedProgram &,
-        TypeCache &,
-        const IdTable &
+        TypeCache &
     );
 
     static void addNonFunctionObjsToPAGs(const SVFIR::TypedProgram &, PAG *, TypeCache &);

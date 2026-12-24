@@ -36,9 +36,8 @@ void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &tp)
     assert(pag->getNodeNumAfterPAGBuild() == 0 && "buildPAGFromSVFIR: PAG already built");
 
     TypeCache tc;
-    const IdTable &idt = assignIds(tp);
 
-    const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc, idt);
+    const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc);
 
     pag->icfg = new ICFG;
     const std::vector<std::vector<std::vector<ICFGNode *>>> &icfgNodes = buildICFGFromSVFIR(pag->icfg, tp, tc, fobjs);
