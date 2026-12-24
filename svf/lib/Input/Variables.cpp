@@ -6,6 +6,7 @@
 
 #include "Input/SVFIR.h"
 #include "Input/Types.h"
+#include "Util/Options.h"
 
 namespace
 {
@@ -130,36 +131,43 @@ void Input::addObjAndValNodes(
         if (SVFIR::is<SVFIR::TypedConstant>(val))
         {
             const SVFIR::TypedConstant &tconst = SVFIR::get<SVFIR::TypedConstant>(val);
+            // TODO: PtrType-ness, why? I don't think we should even be creating these null pointers?
+            const bool constsModelled = Options::ModelConsts() && !SVFIR::is<SVFIR::PtrType>(tconst.type);
+            const NodeID constObjId = constsModelled ? pag->constantSymID() : nia->allocateObjectId();
+            const NodeID constValId = nia->allocateValueId();
+
             if (SVFIR::is<SVFIR::IntType>(tconst.type))
             {
                 std::pair<s64_t, u64_t> ival = {0, 0};  // TODO!!!
-                pag->addConstantIntObjNode(nia->allocateObjectId(), oti, ival, icfgNode);
-                pag->addConstantIntValNode(nia->allocateValueId(), ival, icfgNode, tc.getSVFType(tconst.type));
+                if (constsModelled) { pag->addConstantIntObjNode(constObjId, oti, ival, icfgNode); }
+                pag->addConstantIntValNode(constValId, ival, icfgNode, tc.getSVFType(tconst.type));
             }
             else if (SVFIR::is<SVFIR::FloatType>(tconst.type))
             {
                 double fpval = 0.0;  // TODO!!!
-                pag->addConstantFPObjNode(nia->allocateObjectId(), oti, fpval, icfgNode);
-                pag->addConstantFPValNode(nia->allocateValueId(), fpval, icfgNode, tc.getSVFType(tconst.type));
+                if (constsModelled) { pag->addConstantFPObjNode(constObjId, oti, fpval, icfgNode); }
+                pag->addConstantFPValNode(constValId, fpval, icfgNode, tc.getSVFType(tconst.type));
             }
-            else if (SVFIR::is<SVFIR::PtrType>(tconst.type))
-            {
-                assert(SVFIR::is<SVFIR::NullConstant>(tconst.constant));
-                pag->addConstantNullPtrObjNode(nia->allocateObjectId(), oti, icfgNode);
-                // TODO: in OG, is this impossible?
-                pag->addConstantNullPtrValNode(nia->allocateValueId(), icfgNode, tc.getSVFType(tconst.type));
-            }
+            //else if (SVFIR::is<SVFIR::PtrType>(tconst.type))
+            //{
+            //    // TODO: this block likely should be removed (Ptr-ness above).
+            //    assert(SVFIR::is<SVFIR::NullConstant>(tconst.constant));
+            //    if (constsModelled) { pag->addConstantNullPtrObjNode(constObjId, oti, icfgNode); }
+            //    // TODO: in OG, is this impossible?
+            //    pag->addConstantNullPtrValNode(constValId, icfgNode, tc.getSVFType(tconst.type));
+            //}
             else if (SVFIR::is<SVFIR::AggType>(tconst.type))
             {
-                pag->addConstantDataObjNode(nia->allocateObjectId(), oti, icfgNode);
-                pag->addConstantDataValNode(nia->allocateValueId(), icfgNode, tc.getSVFType(tconst.type));
-
+                if (constsModelled) { pag->addConstantDataObjNode(constObjId, oti, icfgNode); }
+                pag->addConstantDataValNode(constValId, icfgNode, tc.getSVFType(tconst.type));
             }
             else
             {
-                assert(SVFIR::is<SVFIR::VoidType>(tconst.type));
+                assert(SVFIR::is<SVFIR::VoidType>(tconst.type) || SVFIR::is<SVFIR::PtrType>(tconst.type));
                 assert(false);
             }
+
+            pag->addAddrStmt(constObjId, constValId);
         }
     }
 }
