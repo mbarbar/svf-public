@@ -50,6 +50,7 @@ class PAGBase : public GenericGraph<SVFVar, SVFStmt>
 {
     friend class PAGBuilder;
     friend class SymbolTableBuilder;
+    friend class Input;
     friend class GraphDBClient;
 
 public:

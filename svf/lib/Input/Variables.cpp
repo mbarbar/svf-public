@@ -48,14 +48,18 @@ void Input::addLocalVariablesToPAG(
     {
         const SVFIR::Function &fn = tp.program.functions[fi];
         FunObjVar *fobj = fobjs.at(fn.id.name);
+        // Opaque functions have no entry/exit node, so nullptr.
+        const ICFGNode *entryNode = fn.isOpaque() ? nullptr : fobj->getEntryBlock()->front();
+        const ICFGNode *exitNode = fn.isOpaque() ? nullptr : fobj->getExitBB()->back();
+
         pag->addFunValNode(1357, nullptr, fobj, tc.getSVFFunctionType(SVFIR::FnSig(fn)));
+        pag->addRetNode(1357, fobj, tc.getSVFType(fn.type), exitNode);
+        pag->returnFunObjSymMap[fobj] = 1357;
 
         for (SVFIR::Index pi = 0; pi < fn.params.size(); ++pi)
         {
             const SVFIR::Param &param = fn.params[pi];
             // Formal params are defined at FunEntryICFGNode (where CallPE copies actual args).
-            // Opaque functions have no entry node, so nullptr.
-            const ICFGNode *entryNode = fn.isOpaque() ? nullptr : fobj->getEntryBlock()->front();
             pag->addArgValNode(1357, pi, entryNode, fobj, tc.getSVFType(param.type));
             // TODO: setName?
             fobj->addArgument(SVFUtil::cast<ArgValVar>(pag->getGNode(1357)));
