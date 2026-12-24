@@ -127,7 +127,7 @@ Set<SVFIR::Name> directlyCalledFunctions(const SVFIR::TypedProgram &tp)
                 {
                     if (SVFIR::is<SVFIR::CallStmt>(s))
                     {
-                        const SVFIR::PVal &maybeCallee = SVFIR::get<SVFIR::CallStmt>(s).callee;
+                        const SVFIR::Val &maybeCallee = SVFIR::get<SVFIR::CallStmt>(s).callee;
                         if (SVFIR::is<SVFIR::Id>(maybeCallee))
                         {
                             const SVFIR::Id &callee = SVFIR::get<SVFIR::Id>(maybeCallee);
