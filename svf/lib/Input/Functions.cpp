@@ -200,8 +200,8 @@ void generateDomInfo(
     if (!fn.isOpaque())
     {
         const SVFIR::ControlFlowGraph &cfg = SVFIR::ControlFlowGraph(fn.body.value());
-        const SVFIR::Dominance &dom = SVFIR::Dominance(cfg, SVFIR::Dominance::Kind::DOM);
-        const SVFIR::Dominance &pdom = SVFIR::Dominance(cfg, SVFIR::Dominance::Kind::POSTDOM);
+        const SVFIR::Dominance &dom = cfg.dominance(SVFIR::Dominance::Kind::DOM);
+        const SVFIR::Dominance &pdom = cfg.dominance(SVFIR::Dominance::Kind::POSTDOM);
 
         SVFLoopAndDomInfo *ldi = fobj->getLoopAndDomInfo();
 
@@ -281,8 +281,7 @@ Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
     for (SVFIR::Index i = 0; i < tp.program.functions.size(); ++i)
     {
         const SVFIR::Function &fn = tp.program.functions[i];
-        const SVFIR::FnSig &sig = SVFIR::FnSig(fn);
-        const SVFFunctionType *svfFnTy = tc.getSVFFunctionType(sig);
+        const SVFFunctionType *svfFnTy = tc.getSVFFunctionType(fn.sig);
         const NodeID fobjId = nia->allocateObjectId();
 
         ObjTypeInfo *foti = new ObjTypeInfo(
@@ -295,7 +294,7 @@ Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
             atfns.count(fn.id.name),
             !atfns.count(fn.id.name) && !dcfns.count(fn.id.name) && !isProgramEntryFunction(fn),
             mayReturn(fn),
-            fn.vararg,
+            fn.sig.vararg,
             svfFnTy,
             new SVFLoopAndDomInfo,
             nullptr,

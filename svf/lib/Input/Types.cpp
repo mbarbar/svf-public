@@ -61,7 +61,7 @@ SVFType *TypeCache::getSVFType(const SVFIR::Type &irty)
     return svfty;
 }
 
-SVFFunctionType *TypeCache::getSVFFunctionType(const SVFIR::FnSig &sig)
+SVFFunctionType *TypeCache::getSVFFunctionType(const SVFIR::Signature &sig)
 {
     SVFFunctionType *svfty = nullptr;
     const auto it = sigs.find(sig);

@@ -55,13 +55,13 @@ void Input::addLocalVariablesToPAG(
         const ICFGNode *entryNode = fn.isOpaque() ? nullptr : fobj->getEntryBlock()->front();
         const ICFGNode *exitNode = fn.isOpaque() ? nullptr : fobj->getExitBB()->back();
 
-        pag->addFunValNode(nia->allocateValueId(), nullptr, fobj, tc.getSVFFunctionType(SVFIR::FnSig(fn)));
+        pag->addFunValNode(nia->allocateValueId(), nullptr, fobj, tc.getSVFFunctionType(fn.sig));
 
         const NodeID retId = nia->allocateValueId();
         pag->addRetNode(retId, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), exitNode);
         pag->returnFunObjSymMap[fobj] = retId;
 
-        if (fn.vararg)
+        if (fn.sig.vararg)
         {
             const NodeID vaId = nia->allocateValueId();
             pag->addVarargNode(vaId, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), entryNode);

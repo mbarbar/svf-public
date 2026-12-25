@@ -15,13 +15,13 @@ namespace SVF
 class TypeCache
 {
     Map<SVFIR::Type, SVFType *> types;
-    Map<SVFIR::FnSig, SVFFunctionType *> sigs;
+    Map<SVFIR::Signature, SVFFunctionType *> sigs;
 
 public:
     TypeCache(void) { }
 
     SVFType *getSVFType(const SVFIR::Type &);
-    SVFFunctionType *getSVFFunctionType(const SVFIR::FnSig &);
+    SVFFunctionType *getSVFFunctionType(const SVFIR::Signature &);
 };
 
 }
@@ -54,9 +54,9 @@ struct std::hash<SVFIR::Type>
 };
 
 template <>
-struct std::hash<SVFIR::FnSig>
+struct std::hash<SVFIR::Signature>
 {
-    size_t operator()(const SVFIR::FnSig &sig) const
+    size_t operator()(const SVFIR::Signature &sig) const
     {
         SVF::Hash<std::pair<std::pair<SVFIR::Type, std::vector<SVFIR::Type>>, bool>> h;
         return h({{sig.ret, sig.params}, sig.vararg});
