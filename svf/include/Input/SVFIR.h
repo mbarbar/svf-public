@@ -51,6 +51,15 @@ struct Input {
         TypeCache &
     );
 
+    // Helper to ^.
+    // Returns val.
+    static NodeID addConstantObjAndValNodes(
+        PAG *,
+        const SVFIR::TypedConstant &,
+        const ICFGNode *,
+        TypeCache &tc
+    );
+
     // TODO: move this elsewhere.
     static bool isProgramEntryFunction(const SVFIR::Function &fn);
 };
