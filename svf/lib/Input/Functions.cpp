@@ -19,8 +19,6 @@
 #include "Util/Options.h"
 #include "Util/SVFLoopAndDomInfo.h"
 
-// TODO: don't reconstruct CFG fifty times.
-
 namespace
 {
 
@@ -32,7 +30,7 @@ bool mayReturn(const SVFIR::Function &fn)
     if (fn.isOpaque()) { return true; }
     else
     {
-        const SVFIR::ControlFlowGraph &cfg = SVFIR::ControlFlowGraph(fn.body.value());
+        const SVFIR::ControlFlowGraph &cfg = fn.cfg.value();
         Set<SVFIR::Index> visited;
         const std::function<bool(const SVFIR::Index)> visit =
         [&visit, &visited, &cfg, &fn](const SVFIR::Index idx)
@@ -147,7 +145,7 @@ Map<SVFIR::Index, SVFBasicBlock *> generateBasicBlockGraph(FunObjVar *fobj, cons
     Map<SVFIR::Index, SVFBasicBlock *> svfbbs;
     if (!fn.isOpaque())
     {
-        const SVFIR::ControlFlowGraph &cfg = SVFIR::ControlFlowGraph(fn.body.value());
+        const SVFIR::ControlFlowGraph &cfg = fn.cfg.value();
 
         // Initialise blocks.
         for (SVFIR::Index bbi = 0; bbi < fn.body.value().size(); ++bbi)
@@ -199,7 +197,7 @@ void generateDomInfo(
 {
     if (!fn.isOpaque())
     {
-        const SVFIR::ControlFlowGraph &cfg = SVFIR::ControlFlowGraph(fn.body.value());
+        const SVFIR::ControlFlowGraph &cfg = fn.cfg.value();
         const SVFIR::Dominance &dom = cfg.dominance(SVFIR::Dominance::Kind::DOM);
         const SVFIR::Dominance &pdom = cfg.dominance(SVFIR::Dominance::Kind::POSTDOM);
 
