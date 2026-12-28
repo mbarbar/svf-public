@@ -255,7 +255,20 @@ void generateDomInfo(
         };
         addPostDom(dom.tree, 0);
 
-        // TODO: LOOPS
+        const SVFIR::LoopForest &lf = cfg.loops();
+        for (SVFIR::Index bbi = 0; bbi < fn.body.value().size(); ++bbi) {
+            // BB2Loop has keys from their innermost loop to values in the same
+            // loop but not necessarily in *their* innermost loop.
+            const std::optional<SVFIR::Loop> &loop = lf.innermostLoop(bbi);
+            if (loop.has_value()) {
+                const SVFBasicBlock *svfbb = svfbbs.at(bbi);
+                for (const SVFIR::Loop::Block &blk : loop.value().blocks) {
+                    if (blk.id != bbi) {
+                        ldi->addToBB2LoopMap(svfbb, svfbbs.at(blk.id));
+                    }
+                }
+            }
+        }
     }
 }
 
