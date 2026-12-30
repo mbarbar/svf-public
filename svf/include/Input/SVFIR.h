@@ -6,6 +6,7 @@
 
 #include "Graphs/ICFG.h"
 #include "Graphs/PAG.h"
+#include "Input/Globals.h"
 #include "Input/Types.h"
 
 namespace SVF
@@ -29,10 +30,9 @@ struct Input {
     static Map<SVFIR::Name, FunObjVar *> generateFunObjVarsInPAG(
         PAG *,
         const SVFIR::TypedProgram &,
-        TypeCache &
+        TypeCache &,
+        const GlobalTable &
     );
-
-    static void addNonFunctionObjsToPAGs(const SVFIR::TypedProgram &, PAG *, TypeCache &);
 
     static void addLocalVariablesToPAG(
         const SVFIR::TypedProgram &,

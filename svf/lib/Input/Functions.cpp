@@ -12,6 +12,7 @@
 #include "SVFIR/TypedProgram.h"
 #include "SVFIR/Variant.h"
 
+#include "Input/Globals.h"
 #include "Input/SVFIR.h"
 #include "Input/Types.h"
 #include "SVFValues/SVFVariables.h"
@@ -280,10 +281,10 @@ namespace SVF
 Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
     PAG *pag,
     const SVFIR::TypedProgram &tp,
-    TypeCache &tc
+    TypeCache &tc,
+    const GlobalTable &gt
 )
 {
-    NodeIDAllocator *nia = NodeIDAllocator::get();
     Map<SVFIR::Name, FunObjVar *> fobjs;
 
     Set<SVFIR::Name> atfns = addressTakenFunctions(tp);
@@ -293,7 +294,7 @@ Map<SVFIR::Name, FunObjVar *> Input::generateFunObjVarsInPAG(
     {
         const SVFIR::Function &fn = tp.program.functions[i];
         const SVFFunctionType *svfFnTy = tc.getSVFFunctionType(fn.sig);
-        const NodeID fobjId = nia->allocateObjectId();
+        const NodeID fobjId = gt.ids.at(fn.id.name).obj;
 
         ObjTypeInfo *foti = new ObjTypeInfo(
             svfFnTy, Options::MaxFieldLimit(), ObjTypeInfo::FUNCTION_OBJ);

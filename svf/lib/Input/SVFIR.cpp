@@ -37,7 +37,9 @@ void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &tp)
 
     TypeCache tc;
 
-    const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc);
+    const GlobalTable &gt = GlobalTable::assignIdsToGlobals(tp);
+
+    const Map<SVFIR::Name, FunObjVar *> &fobjs = generateFunObjVarsInPAG(pag, tp, tc, gt);
 
     pag->icfg = new ICFG;
     const std::vector<std::vector<std::vector<ICFGNode *>>> &icfgNodes = buildICFGFromSVFIR(pag->icfg, tp, tc, fobjs);
