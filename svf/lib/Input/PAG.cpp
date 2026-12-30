@@ -1,4 +1,7 @@
+#include <functional>
+
 #include "SVFIR/Ast.h"
+#include "SVFIR/AstHelpers.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Span.h"
 #include "SVFIR/Statements.h"
@@ -7,9 +10,12 @@
 #include "Input/SVFIR.h"
 #include "Input/Types.h"
 #include "Util/Options.h"
+#include "Util/GeneralType.h"
 
 namespace
 {
+
+using namespace SVF;
 
 /// Whether fn from a TypedProgram has a reachable return.
 bool mayReturn(const SVFIR::Function &fn)
