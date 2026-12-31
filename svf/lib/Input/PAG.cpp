@@ -368,6 +368,7 @@ void Input::addLocalVariablesToPAG(
         const NodeID retId = nia->allocateValueId();
         pag->addRetNode(retId, fobj, tc.getSVFType(SVFIR::PtrType(SVFIR::FAB_SPAN)), exitNode);
         pag->returnFunObjSymMap[fobj] = retId;
+        // TODO: addFunRet from svf-llvm.
 
         if (fn.sig.vararg)
         {
@@ -379,11 +380,13 @@ void Input::addLocalVariablesToPAG(
         for (SVFIR::Index pi = 0; pi < fn.params.size(); ++pi)
         {
             const SVFIR::Param &param = fn.params[pi];
-            const NodeID argId = nia->allocateValueId();
+            const NodeID argValId = nia->allocateValueId();
             // Formal params are defined at FunEntryICFGNode (where CallPE copies actual args).
-            pag->addArgValNode(argId, pi, entryNode, fobj, tc.getSVFType(param.type));
+            pag->addArgValNode(argValId, pi, entryNode, fobj, tc.getSVFType(param.type));
             // TODO: setName?
-            fobj->addArgument(SVFUtil::cast<ArgValVar>(pag->getGNode(argId)));
+            fobj->addArgument(SVFUtil::cast<ArgValVar>(pag->getGNode(argValId)));
+            // Note that arguments declared in functions without a body are not recorded.
+            if (!fn.isOpaque()) { pag->addFunArgs(fobj, argValId); }
         }
 
         if (!fn.isOpaque())
