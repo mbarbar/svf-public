@@ -10,6 +10,7 @@
 #include "Graphs/ICFG.h"
 #include "Graphs/PAG.h"
 #include "Input/SVFIR.h"
+#include "Util/CallGraphBuilder.h"
 
 namespace
 {
@@ -46,6 +47,10 @@ void Input::buildGraphsFromSVFIR(const SVFIR::TypedProgram &tp)
 
     addUniqueNodesToPAG(pag, tc);
     addLocalVariablesToPAG(tp, pag, tc, fobjs, icfgNodes);
+
+    std::vector<const FunObjVar *> fobjvars;
+    for (const auto &[_, fobj] : fobjs) { fobjvars.push_back(fobj); }
+    pag->callGraph = CallGraphBuilder().buildPAGCallGraph(fobjvars);
 }
 
 }  // namespace SVF
